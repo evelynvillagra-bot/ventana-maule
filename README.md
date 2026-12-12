@@ -3,6 +3,36 @@
 Prototipo del Laboratorio aplicado N.º 1 (IA para la Gestión, MBA UTalca), por el grupo Ruth Moya, Darío Rojas y Evelyn Villagra.
 Panel que ayuda a productores, cooperativas y compradores frutícolas del Maule a decidir **cuándo y dónde vender**: precios mayoristas de ODEPA, precio neto en predio por mercado (con flete por distancia), mapa de calor por mercado y día, indicadores económicos de mindicador.cl (dólar, euro, UF, UTM, IPC), pronóstico de lluvia de Open-Meteo, calculadora de margen, asociatividad y lista de verificación con informe imprimible.
 
+## Arquitectura
+
+```mermaid
+flowchart LR
+  subgraph F["Fuentes de datos"]
+    ODEPA[("ODEPA<br/>datos abiertos")]
+    MI["API mindicador.cl<br/>dólar, UF, UTM, IPC"]
+    OM["API Open-Meteo<br/>clima actual y 7 días"]
+    OSM["OpenStreetMap<br/>mapa y Nominatim"]
+  end
+  subgraph G["GitHub"]
+    GA["GitHub Actions<br/>scraping en Python<br/>cada día hábil"]
+    REPO["Repositorio<br/>precios_odepa.json"]
+  end
+  subgraph N["Netlify"]
+    WEB["Ventana Maule<br/>ventana-maule.netlify.app"]
+    FN["Función /api/ofertas"]
+    DB[("Netlify Blobs<br/>precios de productores")]
+  end
+  P(["Productor"])
+  C(["Comprador"])
+  ODEPA --> GA --> REPO --> WEB
+  MI --> WEB
+  OM --> WEB
+  OSM --> WEB
+  WEB <--> FN <--> DB
+  P -- "publica precio y ubicación" --> WEB
+  C -- "busca ofertas directas" --> WEB
+```
+
 ## Estructura
 ```
 index.html, styles.css, app.js      → app web estática (sin claves ni dependencias)
