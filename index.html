@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ventana Maule · ¿Cuándo y dónde vender mi fruta?</title>
+<meta name="description" content="Prototipo de inteligencia comercial para productores frutícolas del Maule: precios mayoristas ODEPA, dólar y clima.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <p class="kicker">Prototipo · Laboratorio aplicado N.º 1 · IA para la Gestión · MBA UTalca</p>
+    <h1>Ventana Maule</h1>
+    <p class="lead">¿Conviene vender esta semana, y en qué mercado? Precios mayoristas reales de ODEPA, dólar del día y pronóstico de lluvia para la cosecha, en una sola pantalla.</p>
+    <nav>
+      <a href="#senal">Señal</a><a href="#precios">Precios</a><a href="#clima">Clima</a><a href="#margen">Mi margen</a><a href="#fuentes">Fuentes y método</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- PROBLEMA -->
+  <section class="problema">
+    <div><h3>Usuario</h3><p>Pequeño y mediano productor frutícola del Maule (y su asesor técnico o cooperativa) que vende en mercados mayoristas.</p></div>
+    <div><h3>Necesidad</h3><p>Hoy decide con datos dispersos: precios en planillas de ODEPA, dólar en otra web y clima en otra app. No tiene una referencia rápida de precio por kilo.</p></div>
+    <div><h3>Decisión que mejora</h3><p><strong>Cuándo y dónde vender</strong>: cosechar y despachar ahora o esperar, y a qué mercado mayorista enviar, sabiendo si el precio cubre su costo.</p></div>
+  </section>
+
+  <!-- CONTROLES -->
+  <section class="controles" aria-label="Filtros">
+    <label>Producto <select id="fProducto"></select></label>
+    <label>Variedad / tipo <select id="fVariedad"></select></label>
+    <label>Mercado <select id="fMercado"></select></label>
+    <label>Comuna (clima) <select id="fComuna">
+      <option value="-35.4264,-71.6554">Talca</option>
+      <option value="-34.9828,-71.2394">Curicó</option>
+      <option value="-35.8467,-71.5931">Linares</option>
+      <option value="-35.4833,-71.4667">San Clemente</option>
+      <option value="-35.9670,-72.3220">Cauquenes</option>
+      <option value="-35.0833,-71.1667">Molina</option>
+    </select></label>
+    <button id="btnActualizar" type="button">↻ Actualizar APIs</button>
+  </section>
+
+  <!-- SEÑAL -->
+  <section id="senal" class="card senal">
+    <h2>Señal de venta de la semana</h2>
+    <div id="senalCuerpo" class="senal-grid"><p class="muted">Cargando datos…</p></div>
+    <p class="nota">La señal es una regla simple y transparente (ver «Fuentes y método»), no una recomendación de inversión ni una cotización.</p>
+  </section>
+
+  <!-- INDICADORES -->
+  <section class="kpis">
+    <div class="kpi"><span class="kpi-l">Dólar observado</span><span id="kDolar" class="kpi-v">—</span><span id="kDolarF" class="kpi-f"></span></div>
+    <div class="kpi"><span class="kpi-l">UF</span><span id="kUF" class="kpi-v">—</span><span id="kUFF" class="kpi-f"></span></div>
+    <div class="kpi"><span class="kpi-l">Último precio prom. (CLP/kg)</span><span id="kPrecio" class="kpi-v">—</span><span id="kPrecioF" class="kpi-f"></span></div>
+    <div class="kpi"><span class="kpi-l">Equivalente en USD/kg</span><span id="kUSD" class="kpi-v">—</span><span class="kpi-f">precio CLP/kg ÷ dólar del día</span></div>
+  </section>
+
+  <!-- PRECIOS -->
+  <section id="precios" class="card">
+    <div class="card-h">
+      <h2>Precio mayorista diario</h2>
+      <span id="precioMeta" class="badge"></span>
+    </div>
+    <div id="grafico" class="grafico" role="img" aria-label="Serie de precios"></div>
+    <h3>Comparación entre mercados (último día con datos)</h3>
+    <div id="tablaMercados" class="tabla-wrap"></div>
+    <details>
+      <summary>Ver registros extraídos (<span id="nFilas">0</span>) y descargar CSV</summary>
+      <button id="btnCSV" type="button" class="sec">⬇ Descargar CSV filtrado</button>
+      <div id="tablaDetalle" class="tabla-wrap"></div>
+    </details>
+  </section>
+
+  <!-- CLIMA -->
+  <section id="clima" class="card">
+    <div class="card-h">
+      <h2>Pronóstico 7 días para la cosecha</h2>
+      <span id="climaMeta" class="badge"></span>
+    </div>
+    <div id="climaDias" class="clima-grid"><p class="muted">Cargando pronóstico…</p></div>
+    <p class="nota">Lluvia ≥ 2 mm o probabilidad ≥ 60 % se marca como riesgo: en cerezas y uva de mesa, la lluvia antes de cosechar aumenta partiduras y pudriciones, y complica el transporte.</p>
+  </section>
+
+  <!-- MARGEN -->
+  <section id="margen" class="card">
+    <h2>¿El precio cubre mi costo?</h2>
+    <div class="form-grid">
+      <label>Costo de producción (CLP/kg) <input id="mCosto" type="number" min="0" step="10" placeholder="ej. tu costo real"></label>
+      <label>Flete y comisión (CLP/kg) <input id="mFlete" type="number" min="0" step="10" placeholder="0"></label>
+      <label>Merma esperada (%) <input id="mMerma" type="number" min="0" max="90" step="1" value="5"></label>
+      <label>Kilos a vender <input id="mKilos" type="number" min="0" step="100" placeholder="0"></label>
+    </div>
+    <div id="mResultado" class="resultado"><p class="muted">Ingresa tu costo para comparar con el precio mayorista seleccionado.</p></div>
+  </section>
+
+  <!-- FUENTES -->
+  <section id="fuentes" class="card fuentes">
+    <h2>Fuentes, método y uso de IA</h2>
+    <table class="t">
+      <thead><tr><th>Fuente</th><th>Uso en la app</th><th>Formato y acceso</th><th>Actualización</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://datos.odepa.gob.cl/dataset/precios-mayoristas-de-frutas-y-hortalizas" target="_blank" rel="noopener">ODEPA – Datos abiertos</a></td><td>Precios y volúmenes mayoristas por mercado, producto, variedad, calidad y unidad</td><td>Scraping del catálogo HTML + CSV anual (licencia CC-BY). Extracción fuera de la app con Python → <code>data/precios_odepa.json</code></td><td>Diaria (días hábiles)</td></tr>
+        <tr><td><a href="https://mindicador.cl" target="_blank" rel="noopener">mindicador.cl</a></td><td>Dólar observado y UF</td><td>API REST JSON pública, consultada en vivo desde el navegador</td><td>Diaria</td></tr>
+        <tr><td><a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a></td><td>Lluvia, probabilidad y temperatura 7 días por comuna</td><td>API REST JSON sin clave, consultada en vivo</td><td>Horaria (modelos meteorológicos)</td></tr>
+      </tbody>
+    </table>
+    <div class="dos-col">
+      <div>
+        <h3>Regla de la señal</h3>
+        <ul>
+          <li><strong>Tendencia</strong>: último precio promedio vs. promedio de los 10 días con datos anteriores (±5 % = estable).</li>
+          <li><strong>Mejor mercado</strong>: mayor CLP/kg (promedio ponderado por volumen) en el último día con datos.</li>
+          <li><strong>Clima</strong>: días de riesgo de lluvia en los próximos 7 días.</li>
+          <li><strong>Margen</strong>: precio × (1 − merma) − flete − costo.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Limitaciones y riesgos</h3>
+        <ul>
+          <li>Son precios <strong>mayoristas en mercados</strong>; no son precio a productor ni FOB de exportación.</li>
+          <li>El CLP/kg solo se calcula cuando la unidad declara kilos (p. ej. «caja 5 kilos»); bandejas o unidades quedan sin normalizar.</li>
+          <li>Los datos ODEPA se cargan cuando se ejecuta el script: no son en tiempo real.</li>
+          <li>Las APIs pueden fallar; la app lo informa y sigue funcionando con lo disponible.</li>
+          <li>No se guardan datos personales ni se usan claves.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="nota">Prototipo construido con apoyo de IA generativa (Claude) para generar HTML, CSS, JavaScript y el script de extracción; los valores se contrastaron con las fuentes originales. Datos simulados: <strong>ninguno</strong>.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Ventana Maule</strong> · Autora: Dra. Evelyn Villagra Quero · MBA Universidad de Talca · Inteligencia Artificial para la Gestión (prof. Héctor Orellana Rojas) · Diciembre 2026</p>
+    <p class="muted">Datos: ODEPA (CC-BY), mindicador.cl, Open-Meteo (CC-BY 4.0). Herramienta de apoyo; no constituye cotización ni asesoría financiera.</p>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
