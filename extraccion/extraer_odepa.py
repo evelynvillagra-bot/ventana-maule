@@ -84,6 +84,30 @@ def kg_por_unidad(unidad):
     return None
 
 
+def a_numero(valor):
+    """Convierte '12.500', '$12.500', '12500,5', '12,500.5' o 12500 a float."""
+    if valor is None or (isinstance(valor, float) and pd.isna(valor)):
+        return None
+    if isinstance(valor, (int, float)):
+        return float(valor)
+    s = re.sub(r"[^\d,.\-]", "", str(valor))
+    if not s or s in "-.,":
+        return None
+    if "," in s and "." in s:
+        if s.rfind(",") > s.rfind("."):   # 12.500,5 (formato chileno)
+            s = s.replace(".", "").replace(",", ".")
+        else:                             # 12,500.5 (formato inglés)
+            s = s.replace(",", "")
+    elif "," in s:
+        s = s.replace(",", "") if re.fullmatch(r"-?\d{1,3}(,\d{3})+", s) else s.replace(",", ".")
+    elif re.fullmatch(r"-?\d{1,3}(\.\d{3})+", s):  # 12.500 = doce mil quinientos
+        s = s.replace(".", "")
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dias", type=int, default=45)
@@ -124,8 +148,13 @@ def main():
     desde = hasta - timedelta(days=args.dias)
     df = df[(df["_fecha"] >= desde) & df[col["subsector"]].map(sin_tildes).str.contains("fruta")]
 
+    print("   ejemplo de valores crudos de precio:", df[col["pprom"]].head(3).tolist())
     for k in ("volumen", "pmin", "pmax", "pprom"):
-        df[col[k]] = pd.to_numeric(df[col[k]], errors="coerce")
+        df[col[k]] = pd.to_numeric(df[col[k]].map(a_numero), errors="coerce")
+    sin_precio = df[col["pprom"]].isna().mean()
+    print(f"   filas sin precio promedio tras la conversión: {sin_precio:.1%}")
+    if sin_precio > 0.5:
+        sys.exit("ERROR: más de la mitad de los precios no se pudo convertir. Revise el formato en el CSV.")
     df["_kg"] = df[col["unidad"]].map(kg_por_unidad)
     df["_precio_kg"] = (df[col["pprom"]] / df["_kg"]).round(1)
 
