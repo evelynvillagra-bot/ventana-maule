@@ -1,7 +1,7 @@
 # Ventana Maule
 
 Prototipo del Laboratorio aplicado N.º 1 (IA para la Gestión, MBA UTalca), por la Dra. Evelyn Villagra Quero.
-Ayuda a productores frutícolas del Maule a decidir **cuándo y dónde vender**, con precios mayoristas de ODEPA, el dólar y la UF del día y el pronóstico de lluvia.
+Panel que ayuda a productores, cooperativas y compradores frutícolas del Maule a decidir **cuándo y dónde vender**: precios mayoristas de ODEPA, precio neto en predio por mercado (con flete por distancia), mapa de calor por mercado y día, indicadores económicos de mindicador.cl (dólar, euro, UF, UTM, IPC), pronóstico de lluvia de Open-Meteo, calculadora de margen, asociatividad y lista de verificación con informe imprimible.
 
 ## Estructura
 ```
