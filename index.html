@@ -153,7 +153,15 @@
   <section id="mercados" class="card">
     <div class="card-h">
       <h2 id="tMercados">Mercados mayoristas: dónde conviene vender</h2>
-      <label class="inline">Flete CLP/kg cada 100 km<input id="mFleteKm" type="number" min="0" step="1" placeholder="tu cotización"></label>
+    </div>
+    <div class="flete">
+      <p class="flete-t"><b>¿Cuánto te cobra el camión?</b> Escribe una cotización que tengas y la app calcula el flete hasta cada mercado.</p>
+      <div class="flete-c">
+        <label>Cobro del viaje ($)<input id="mViaje" type="number" min="0" step="1000" placeholder="ej. 40000"></label>
+        <label>Kilos que llevas<input id="mViajeKg" type="number" min="1" step="100" placeholder="ej. 1000"></label>
+        <label>Hasta qué mercado<select id="mViajeDest"></select></label>
+      </div>
+      <p id="fleteRes" class="nota"></p>
     </div>
     <p class="sub" id="rkSub">Precio del último día en cada mercado, menos el flete estimado desde tu comuna.</p>
     <div id="columnas" class="columnas"></div>
@@ -242,7 +250,7 @@
     <div class="tres">
       <div><h3>Reglas</h3><ul>
         <li>Tendencia: último precio vs. promedio de los 10 días previos con datos (±5 % = estable).</li>
-        <li>Neto en predio: precio − flete × distancia ÷ 100. Distancia en línea recta × 1,25.</li>
+        <li>Neto en predio: precio − flete por kilo según la distancia. El flete sale de tu cotización (cobro del viaje ÷ kilos), repartido por kilómetro. Distancia en línea recta × 1,25.</li>
         <li>Equilibrio: (costo + otros) ÷ (1 − merma). Objetivo: equilibrio × (1 + margen).</li>
       </ul></div>
       <div><h3>Limitaciones</h3><ul>

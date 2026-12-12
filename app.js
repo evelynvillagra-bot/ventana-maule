@@ -88,6 +88,12 @@ function poblarFiltros() {
   if (pref) $("fProducto").value = prods.includes(g) ? g : pref;
   poblarDependientes();
 }
+function poblarDestinos() {
+  const ms = unicos(st.filas.map((f) => f.mercado)).filter((m) => geoMercado(m));
+  opciones($("mViajeDest"), ms);
+  const g = leer("mViajeDest", null), def = ms.find((m) => /valledor/i.test(m)) || ms[0];
+  $("mViajeDest").value = ms.includes(g) ? g : def;
+}
 function poblarDependientes() {
   const p = $("fProducto").value, del = st.filas.filter((f) => f.producto === p && f.precio_kg != null);
   opciones($("fVariedad"), unicos(del.map((f) => f.variedad)), "Todas");
@@ -120,12 +126,23 @@ function kmCarretera(a, b) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLon / 2) ** 2;
   return 2 * 6371 * Math.asin(Math.sqrt(h)) * 1.25;
 }
+/* Flete: el productor da una cotización por viaje (monto, kilos, destino); se convierte a CLP por kg cada 100 km */
+function tarifaFlete() {
+  const monto = num("mViaje"), kg = num("mViajeKg"), dest = $("mViajeDest").value, el = $("fleteRes");
+  if (monto == null || !kg || !dest) { el.textContent = "Sin cotización, el ranking compara precios sin descontar el flete."; return null; }
+  const geo = geoMercado(dest), origen = $("fComuna").value.split(",").map(Number);
+  const km = geo ? kmCarretera(origen, geo) : null, porKg = monto / kg;
+  if (!km || km < 10) { el.textContent = `Flete: ${clp(porKg)} por kilo. Elige un mercado más lejano que tu comuna para estimar el resto.`; return null; }
+  const tarifa = porKg / (km / 100);
+  el.textContent = `Tu flete: ${clp(porKg)} por kilo hasta ${corto(dest)} (${Math.round(km).toLocaleString("es-CL")} km aprox.). La app aplica la misma tarifa, según la distancia, a cada mercado.`;
+  return tarifa;
+}
 function calcRanking() {
   const rows = filtradas({ sinMercado: true, sinRango: true }).filter((f) => f.precio_kg != null);
   if (!rows.length) return { fecha: null, lista: [] };
   const fecha = rows.reduce((m, f) => (f.fecha > m ? f.fecha : m), "");
   const g = {}; rows.filter((f) => f.fecha === fecha).forEach((f) => (g[f.mercado] ||= []).push(f));
-  const origen = $("fComuna").value.split(",").map(Number), flete = num("mFleteKm"), comprador = st.perfil === "comprador";
+  const origen = $("fComuna").value.split(",").map(Number), flete = tarifaFlete(), comprador = st.perfil === "comprador";
   const lista = Object.entries(g).map(([mercado, r]) => {
     const geo = geoMercado(mercado), km = geo ? kmCarretera(origen, geo) : null;
     const precio = ponderado(r), cf = flete != null && km != null ? flete * km / 100 : 0;
@@ -231,14 +248,14 @@ function renderSenal(t, rk, cd, num) {
 function renderMercados(rk) {
   const comprador = st.perfil === "comprador";
   $("tMercados").textContent = comprador ? "Dónde conviene comprar" : "Dónde conviene vender";
-  $("rkSub").textContent = rk.fecha ? `Último día con datos: ${fFecha(rk.fecha)}. ${rk.conFlete ? (comprador ? "Precio + flete hasta tu comuna." : "Precio menos flete desde tu comuna.") : "Sin flete: ingresa tu cotización para ver el precio neto."} Distancia aproximada por carretera.` : "Sin datos comparables.";
+  $("rkSub").textContent = rk.fecha ? `Último día con datos: ${fFecha(rk.fecha)}. ${rk.conFlete ? (comprador ? "Precio + flete hasta tu comuna." : "Precio menos flete desde tu comuna.") : "Sin flete: completa la cotización del camión para ver cuánto te queda."} Distancia aproximada por carretera.` : "Sin datos comparables.";
   if (!rk.lista.length) { $("columnas").innerHTML = ""; $("tiles").innerHTML = ""; return; }
   const max = Math.max(...rk.lista.map((m) => m.neto)) * 1.08;
   $("columnas").innerHTML = rk.lista.map((m, i) => `<div class="col ${i === 0 && rk.lista.length > 1 ? "top" : ""}" title="${esc(m.mercado)}: ${clp(m.neto)}/kg">
       <div class="pista"><div class="relleno" data-h="${Math.max(8, (m.neto / max) * 100).toFixed(1)}" style="height:0%"><span>${clp(m.neto)}</span></div></div>
       <div class="nom">${esc(corto(m.mercado))}</div></div>`).join("");
   requestAnimationFrame(() => document.querySelectorAll("#columnas .relleno").forEach((r) => { r.style.height = r.dataset.h + "%"; }));
-  $("tiles").innerHTML = rk.lista.map((m, i) => `<div class="tile ${i === 0 && rk.lista.length > 1 ? "top" : ""}"><div><span>${esc(m.mercado)}</span><b>${m.km != null ? Math.round(m.km).toLocaleString("es-CL") + " km" : "— km"} · ${m.vol.toLocaleString("es-CL")} unid.</b></div><span class="chip">#${i + 1}</span></div>`).join("");
+  $("tiles").innerHTML = rk.lista.map((m, i) => `<div class="tile ${i === 0 && rk.lista.length > 1 ? "top" : ""}"><div><span>${esc(m.mercado)}</span><b>${m.km != null ? Math.round(m.km).toLocaleString("es-CL") + " km" : "— km"} · ${rk.conFlete ? "flete " + clp(Math.abs(m.precio - m.neto)) + "/kg" : m.vol.toLocaleString("es-CL") + " unid."}</b></div><span class="chip">#${i + 1}</span></div>`).join("");
 }
 
 function renderHeat() {
@@ -370,13 +387,13 @@ async function init() {
   st.perfil = leer("perfil", "productor"); st.rango = leer("rango", 30);
   document.querySelectorAll("[data-perfil]").forEach((b) => b.classList.toggle("on", b.dataset.perfil === st.perfil));
   document.querySelectorAll("[data-rango]").forEach((b) => b.classList.toggle("on", +b.dataset.rango === st.rango));
-  const campos = ["mCosto", "mOtros", "mMerma", "mMargen", "mKilos", "mFleteKm", "aN", "aKg", "aMin", "aCosto"];
+  const campos = ["mCosto", "mOtros", "mMerma", "mMargen", "mKilos", "mViaje", "mViajeKg", "aN", "aKg", "aMin", "aCosto"];
   campos.forEach((id) => { const v = leer(id, null); if (v != null) $(id).value = v; });
   const com = leer("comuna", null); if (com && [...$("fComuna").options].some((o) => o.value === com)) $("fComuna").value = com;
   renderChecklist();
   await Promise.all([cargarODEPA(), cargarIndicadores(), cargarClima()]);
   st.horaApis = new Date();
-  poblarFiltros(); render();
+  poblarFiltros(); poblarDestinos(); render();
 
   $("fProducto").addEventListener("change", () => { guardar("producto", $("fProducto").value); poblarDependientes(); render(); });
   ["fVariedad", "fMercado"].forEach((id) => $(id).addEventListener("change", render));
@@ -390,6 +407,7 @@ async function init() {
     st.rango = +b.dataset.rango; guardar("rango", st.rango);
     document.querySelectorAll("[data-rango]").forEach((x) => x.classList.toggle("on", x === b)); render();
   }));
+  $("mViajeDest").addEventListener("change", () => { guardar("mViajeDest", $("mViajeDest").value); render(); });
   $("check").addEventListener("change", () => { guardar("check", [...document.querySelectorAll("#check input:checked")].map((c) => +c.dataset.i)); contarCheck(); });
   $("btnActualizar").addEventListener("click", refrescarAPIs);
   $("btnCSV").addEventListener("click", descargarCSV); $("btnCSV2").addEventListener("click", descargarCSV);
