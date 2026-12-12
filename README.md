@@ -26,9 +26,9 @@ python -m http.server 8000      # desde la carpeta ventana-maule
 ```
 Abre http://localhost:8000. Si abres el index.html con doble clic, el navegador no deja leer el JSON.
 
-## Paso 3: publicar
-**Vercel:** `npx vercel --prod` desde la carpeta, o súbela a un repositorio de GitHub e impórtala en vercel.com (Framework: *Other*, sin build).
-**GitHub Pages:** sube el repositorio → Settings → Pages → Deploy from branch `main` / root.
+## Paso 3: publicar (GitHub + Netlify)
+1. En GitHub, ve a Actions → «Actualizar precios ODEPA» → **Run workflow**. El workflow corre el script en GitHub y guarda los datos en `data/`. Después se repite automáticamente de lunes a viernes.
+2. En Netlify, ve a Add new site → Import an existing project → GitHub → `ventana-maule`. El archivo `netlify.toml` ya define que no hay build y que se publica la raíz. Cada vez que cambien los datos, Netlify vuelve a publicar solo.
 Abre la URL en una **ventana privada** y comprueba que funcionen el dólar, el clima, los filtros y el CSV.
 
 ## Cumplimiento de los requisitos mínimos
