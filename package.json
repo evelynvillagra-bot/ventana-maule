@@ -1,0 +1,9 @@
+{
+  "name": "ventana-maule",
+  "private": true,
+  "type": "module",
+  "description": "Panel comercial frutícola del Maule con mercado directo de productores",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.13"
+  }
+}

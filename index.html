@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -16,7 +17,7 @@
   <div class="in">
     <a class="logo" href="#inicio"><span class="mark" aria-hidden="true"></span>Ventana Maule</a>
     <nav class="scroll" aria-label="Secciones">
-      <a href="#inicio">Panel</a><a href="#mercados">Dónde vender</a><a href="#clima">Clima</a><a href="#numeros">Mis números</a><a href="#checklist">Decisión</a><a href="#datos">Datos</a><a href="#metodo">Método</a>
+      <a href="#inicio">Panel</a><a href="#directo">Precios directos</a><a href="#mercados">Mayoristas</a><a href="#clima">Clima</a><a href="#numeros">Mis números</a><a href="#checklist">Decisión</a><a href="#datos">Datos</a><a href="#metodo">Método</a>
     </nav>
     <button id="btnActualizar" class="refresh" type="button" title="Vuelve a consultar el dólar del día y el pronóstico del tiempo. No borra nada.">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -43,6 +44,12 @@
       </div>
     </div>
   </div>
+
+  <a class="cta" href="#directo">
+    <span class="cta-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="9.5" r="2.5" fill="currentColor"/></svg></span>
+    <span><b>¿Eres productor? Publica tu precio y vende directo.</b> Compradores y consumidores te encuentran en el mapa, sin intermediarios.</span>
+    <span class="cta-go">Publicar mi precio →</span>
+  </a>
 
   <section class="card filtros" aria-label="Filtros">
     <label>Producto<select id="fProducto"></select></label>
@@ -97,9 +104,55 @@
     </article>
   </section>
 
+
+  <section id="directo" class="card directo">
+    <div class="card-h">
+      <div><p class="miga">Mercado directo</p><h2>Precios directos del productor</h2></div>
+      <span class="badge"><i class="dot warn"></i>Datos aportados por productores, no verificados</span>
+    </div>
+    <p class="sub">Los productores publican su precio real y su ubicación aproximada. Compradores, almacenes y consumidores los encuentran y les compran directamente, sin intermediarios.</p>
+    <div class="fila f-5-7">
+      <form id="fOferta" class="of-form" novalidate>
+        <h3>Publica tu precio</h3>
+        <div class="form">
+          <label>Producto<input id="oProducto" list="listaProductos" required maxlength="40" placeholder="ej. Cereza"><datalist id="listaProductos"></datalist></label>
+          <label>Variedad<input id="oVariedad" maxlength="40" placeholder="ej. Lapins"></label>
+          <label>Precio de venta (CLP/kg)<input id="oPrecio" type="number" min="50" max="100000" step="10" required placeholder="ej. 1800"></label>
+          <label>Kilos disponibles<input id="oKilos" type="number" min="1" step="10" required placeholder="ej. 500"></label>
+          <label>Calidad<select id="oCalidad"><option>Primera</option><option>Segunda</option><option>Especial</option><option>Industrial</option></select></label>
+          <label>Vendo a<select id="oCanal"><option value="ambos">Consumidores e intermediarios</option><option value="consumidor">Solo consumo directo</option><option value="intermediario">Solo intermediarios</option></select></label>
+          <label>Comuna<select id="oComuna"></select></label>
+          <label>Vigencia<select id="oDias"><option value="7">7 días</option><option value="14" selected>14 días</option><option value="30">30 días</option></select></label>
+        </div>
+        <div class="geo">
+          <button type="button" id="btnGeo" class="borde">Usar mi ubicación</button>
+          <span id="geoTxt" class="nota">O marca tu predio haciendo clic en el mapa.</span>
+        </div>
+        <div class="form">
+          <label>Nombre del predio (opcional, público)<input id="oNombre" maxlength="60" placeholder="ej. Huerto Los Aromos"></label>
+          <label>Contacto de venta (opcional)<input id="oContacto" maxlength="60" placeholder="WhatsApp o correo de ventas"></label>
+        </div>
+        <label class="consent"><input type="checkbox" id="oConsent"> Acepto que mi contacto de venta se muestre públicamente en este sitio.</label>
+        <input id="oWeb" class="oculto" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="nota">Tu ubicación se guarda redondeada a unos 2 km. Publica solo datos tuyos. Puedes retirar tu oferta desde este mismo navegador.</p>
+        <button type="submit" class="solido-v">Publicar mi precio</button>
+        <p id="ofMsg" class="of-msg" role="status"></p>
+      </form>
+      <div class="of-panel">
+        <div class="of-filtros">
+          <label>Producto<select id="ofFiltroProd"><option value="">Todos</option></select></label>
+          <label>Canal<select id="ofFiltroCanal"><option value="">Todos</option><option value="consumidor">Consumo directo</option><option value="intermediario">Intermediarios</option></select></label>
+          <span id="ofResumen" class="nota"></span>
+        </div>
+        <div id="mapa" class="mapa" role="region" aria-label="Mapa de ofertas directas"></div>
+        <div id="ofLista" class="of-lista"></div>
+      </div>
+    </div>
+  </section>
+
   <section id="mercados" class="card">
     <div class="card-h">
-      <h2 id="tMercados">Dónde conviene vender</h2>
+      <h2 id="tMercados">Mercados mayoristas: dónde conviene vender</h2>
       <label class="inline">Flete CLP/kg cada 100 km<input id="mFleteKm" type="number" min="0" step="1" placeholder="tu cotización"></label>
     </div>
     <p class="sub" id="rkSub">Precio del último día en cada mercado, menos el flete estimado desde tu comuna.</p>
@@ -124,6 +177,7 @@
 
   <section id="clima" class="card">
     <div class="card-h"><h2 id="tClima">Ventana de cosecha: próximos 7 días</h2><span class="nota" id="climaMeta"></span></div>
+    <div id="climaAhora" class="ahora"></div>
     <div class="leyenda"><span><i style="background:var(--ok)"></i>Apto (&lt; 30 %)</span><span><i style="background:var(--oro)"></i>Atención (30–59 %)</span><span><i style="background:var(--cereza)"></i>Riesgo (≥ 60 % o ≥ 2 mm)</span></div>
     <div id="climaDias" class="dias"></div>
     <p class="nota">Pronóstico de Open-Meteo. En cereza y uva de mesa, la lluvia antes de cosechar aumenta partiduras y pudriciones, y complica el transporte.</p>
@@ -179,7 +233,9 @@
       <tbody>
         <tr><td><a href="https://datos.odepa.gob.cl/dataset/precios-mayoristas-de-frutas-y-hortalizas" target="_blank" rel="noopener">ODEPA, datos abiertos</a></td><td>Precios y volúmenes mayoristas por mercado, producto, variedad, calidad y unidad</td><td>Scraping del catálogo HTML y descarga del CSV anual (CC-BY), con Python en GitHub Actions</td><td>Diaria, días hábiles</td></tr>
         <tr><td><a href="https://mindicador.cl" target="_blank" rel="noopener">mindicador.cl</a></td><td>Dólar observado y UF</td><td>API REST JSON, en vivo desde el navegador</td><td>Diaria</td></tr>
-        <tr><td><a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a></td><td>Lluvia, probabilidad y temperatura a 7 días</td><td>API REST JSON sin clave, en vivo</td><td>Varias veces al día</td></tr>
+        <tr><td><a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a></td><td>Clima actual (temperatura, humedad, viento, lluvia) y pronóstico a 7 días</td><td>API REST JSON sin clave, en vivo</td><td>Cada 15 min</td></tr>
+        <tr><td><a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a></td><td>Mapa de ofertas directas y búsqueda de localidades (Nominatim)</td><td>Teselas del mapa y API JSON de geocodificación</td><td>Continua (colaborativa)</td></tr>
+        <tr><td>Productores (mercado directo)</td><td>Precios reales, kilos y ubicación aproximada que publican los productores</td><td>Formulario → función Netlify → Netlify Blobs</td><td>Cuando publican; vigencia 7 a 30 días</td></tr>
       </tbody>
     </table>
     </div>
@@ -193,6 +249,7 @@
         <li>Precios mayoristas en mercados: no son precio a productor ni FOB de exportación.</li>
         <li>El CLP/kg solo se calcula si la unidad declara kilos.</li>
         <li>ODEPA se actualiza una vez por día hábil; las APIs pueden fallar y la app lo informa.</li>
+        <li>Los precios directos los publican los productores y no se verifican; la ubicación se redondea a ~2 km y el contacto se muestra solo con consentimiento.</li>
       </ul></div>
       <div><h3>Uso de IA</h3><ul>
         <li>Claude generó el HTML, CSS, JavaScript, el script de extracción y el workflow.</li>
@@ -209,6 +266,8 @@
     <p class="nota">Datos: ODEPA (CC-BY), mindicador.cl, Open-Meteo (CC-BY 4.0). Herramienta de apoyo: no es cotización ni asesoría financiera. No guarda datos personales.</p>
   </div>
 </footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="app.js"></script>
+<script src="directo.js"></script>
 </body>
 </html>

@@ -63,8 +63,8 @@ async function cargarClima() {
   delete st.errores.clima;
   const [lat, lon] = $("fComuna").value.split(",");
   try {
-    const j = await getJSON(`${API_METEO}?latitude=${lat}&longitude=${lon}&daily=precipitation_sum,precipitation_probability_max,temperature_2m_max,temperature_2m_min&timezone=America%2FSantiago&forecast_days=7`);
-    if (!j.daily || !j.daily.time) throw new Error("sin pronóstico"); st.clima = j.daily;
+    const j = await getJSON(`${API_METEO}?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code&daily=precipitation_sum,precipitation_probability_max,temperature_2m_max,temperature_2m_min&timezone=America%2FSantiago&forecast_days=7`);
+    if (!j.daily || !j.daily.time) throw new Error("sin pronóstico"); st.clima = j.daily; st.ahora = j.current || null;
   } catch (e) { st.clima = null; st.errores.clima = "el pronóstico no respondió"; }
 }
 async function refrescarAPIs() {
@@ -263,7 +263,16 @@ function renderDist() {
   $("distL").innerHTML = lista.map(([v, n], i) => `<li><span class="sw" style="background:${PALETA_DIST[i % PALETA_DIST.length]}"></span><span>${esc(v)}</span><span class="p">${n.toLocaleString("es-CL")} unid.</span><b>${(n / tot * 100).toFixed(0)} %</b></li>`).join("");
 }
 
+const CIELO = (c) => c == null ? "" : c === 0 ? "Despejado" : c <= 2 ? "Parcialmente nublado" : c === 3 ? "Nublado" : c <= 48 ? "Neblina" : c <= 57 ? "Llovizna" : c <= 67 ? "Lluvia" : c <= 77 ? "Nieve" : c <= 82 ? "Chubascos" : "Tormenta";
+function renderAhora() {
+  const el = $("climaAhora"), a = st.ahora, nom = $("fComuna").selectedOptions[0].text;
+  if (!a) { el.innerHTML = `<p class="nota">${esc(st.errores.clima || "Sin datos del clima actual")}.</p>`; return; }
+  const hora = a.time ? a.time.slice(11, 16) : "";
+  el.innerHTML = `<div class="ahora-t"><span class="vivo"><i></i>En vivo</span><b>${esc(nom)} ahora</b><span class="nota">${esc(CIELO(a.weather_code))}${hora ? " · " + hora + " h" : ""}</span></div>
+    <div class="ahora-v"><div><span>Temperatura</span><b>${Math.round(a.temperature_2m)}°C</b></div><div><span>Humedad</span><b>${Math.round(a.relative_humidity_2m)} %</b></div><div><span>Viento</span><b>${Math.round(a.wind_speed_10m)} km/h</b></div><div><span>Lluvia</span><b>${(a.precipitation ?? 0).toFixed(1)} mm</b></div></div>`;
+}
 function renderClima(cd) {
+  renderAhora();
   const nom = $("fComuna").selectedOptions[0].text;
   $("tClima").textContent = `Ventana de cosecha en ${nom}: próximos 7 días`;
   if (!cd) { $("climaDias").innerHTML = `<p class="error">${esc(st.errores.clima || "Cargando pronóstico…")}. Pruebe con «Ver dólar y clima de hoy».</p>`; $("climaMeta").textContent = ""; return; }
